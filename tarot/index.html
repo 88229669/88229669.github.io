@@ -1,0 +1,291 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>小千的塔罗抽牌桌</title>
+<style>
+:root{color-scheme:dark;--ink:#fcf5e5;--accent:#f5d79f;--line:#554e5f;--muted:#cec9dd;--bg:#151420;--panel:#242333;font:100%/1.5 system-ui,"PingFang SC","Noto Sans CJK SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+main{max-width:850px;margin:auto;padding:16px clamp(12px,3.7vw,24px) 18px}
+h1{font:600 clamp(1.35rem,5vw,1.75rem)/1.3 Georgia,"Songti SC",serif;margin:0}
+header,.line,.row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+header small{color:var(--accent);font:1rem Georgia,"Songti SC",serif}
+.line{margin:6px 0;min-height:36px;font-size:.9rem;flex-wrap:wrap}
+input,button,textarea{font:inherit;accent-color:var(--accent)}button{touch-action:manipulation;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #e5bf77;outline-offset:2px}
+button:disabled{cursor:default;opacity:.52}label{display:flex;align-items:center;gap:5px;min-height:36px}
+label input{width:18px;height:18px;margin:0}#count{color:var(--accent)}
+#table,.result{display:grid;gap:clamp(5px,1.6vw,10px)}
+#table{grid-template-columns:repeat(6,minmax(0,1fr));padding:4px;overflow-y:auto;max-height:clamp(205px,42vh,365px);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cfb68b #242331}
+@media(max-width:342px){#table{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:540px){#table{grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media(min-width:760px){#table{grid-template-columns:repeat(13,minmax(0,1fr))}}
+.card{position:relative;padding:0;aspect-ratio:2/3;width:100%;overflow:hidden;min-height:52px;border-radius:6px;border:1px solid #a78c66;background:radial-gradient(ellipse at 50% 44%,#46445a,#191827 83%);color:var(--accent)}
+.card::before,.card::after{content:"";position:absolute;pointer-events:none}
+.card::before{inset:3px;border:1px solid #a9956e99;border-radius:4px;background:repeating-conic-gradient(from 8deg at 50% 43%,#f5deb014 0deg 1deg,transparent 2deg 12deg)}
+.card::after{content:"✧";left:50%;top:39%;transform:translate(-50%,-50%);font:1.34rem Georgia,serif}
+.card .order{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:.84rem Georgia,serif}
+.card[aria-pressed=true]{background:var(--accent);color:var(--bg)}.card[aria-pressed=true]::after{display:none}
+.card[aria-pressed=true] .order{bottom:50%;transform:translateY(50%);font:bold 1.32rem Georgia}
+.result{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:12px}
+.slot{width:100%;min-height:50px;padding:6px 1px;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:grid;text-align:center;align-items:center}
+.slot span{font-size:.81rem;color:var(--muted)}.slot strong{font-size:.925rem;overflow-wrap:anywhere}
+.locked{grid-template-columns:1fr}.locked .slot{grid-template-columns:1fr 56px;text-align:left;padding:8px 14px;min-height:68px}
+.locked .slot span,.locked .slot strong{grid-column:1}.locked .slot span{font-size:.9rem}.locked .slot strong{font-size:1.125rem}
+.art-thumb,.locked .slot:not(.revealed)::after{grid-column:2;grid-row:1/3;justify-self:end}
+.art-thumb{width:42px;height:70px;object-fit:contain}.art-reversed{transform:rotate(180deg)}
+.locked .slot:not(.revealed)::after{content:"✧";color:var(--accent);font:1.75rem Georgia}
+.revealed{background:#f5eddb;color:#20202d}.revealed span{color:#585160}
+#live{font-size:.905rem;color:var(--accent);margin:10px 0;min-height:1.45em}
+.row{flex-wrap:wrap;justify-content:flex-start}
+.action{font-weight:600;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:8px 14px;font-size:.938rem}
+.primary{flex:1 0 auto;background:var(--accent);color:var(--bg);border-color:var(--accent)}
+#fallback{width:100%;padding:8px;margin-top:6px}details{margin:12px 0 4px}
+summary{cursor:pointer;min-height:32px}details,footer{font-size:.875rem;color:var(--muted)}
+ol{margin:6px 0;padding-left:1.7rem}#artCredit{font-size:.8125rem}
+dialog{max-width:min(88vw,360px);max-height:88vh;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+dialog::backdrop{background:#070807d9}dialog img{width:min(62vw,250px);max-height:58vh;object-fit:contain}
+[hidden]{display:none!important}
+</style></head><body><main><nav style="display:flex;gap:16px;margin:0 0 14px;font-size:15px"><a href="./" aria-current="page" style="color:var(--accent);text-decoration:none;border-bottom:2px solid var(--accent)">塔罗抽牌</a><a href="./xlr.html" style="color:var(--muted);text-decoration:none">小六壬六宫</a></nav>
+<header><h1>☾　小千的牌桌</h1><small>韦特 · 78 张</small></header>
+<section id="picking" hidden>
+<div class="line"><span id="count" aria-live="polite"></span><label><input type="checkbox" id="reverse" checked>含逆位</label></div>
+<div id="table" aria-label="78 张牌背，上下滑动选牌"></div></section>
+<section><div id="picked" class="result"></div><p id="live" role="status">正在洗牌…</p>
+<div class="row"><button class="action primary" id="lock" disabled>锁定这五张</button><button class="action primary" id="sendBack" hidden>把五张送回聊天</button><button class="action" id="copy" hidden>复制牌面</button><button class="action" id="reset" disabled>重新洗牌</button></div>
+<textarea id="fallback" readonly hidden aria-label="复制用的牌面结果" rows="7"></textarea></section>
+<details><summary>查看五个牌位</summary><ol id="labels"></ol></details>
+<footer><span id="hint">翻完后可复制五张牌，贴回原对话。</span>
+<p id="artCredit" hidden>牌面绘制　Pamela Colman Smith，1909 Roses &amp; Lilies 版，Saskia Jansen 藏件扫描。</p></footer>
+<dialog id="artDialog" aria-labelledby="artTitle"><img id="artLarge" alt=""><p id="artTitle"></p><form method="dialog"><button class="action">关闭原画</button></form></dialog>
+</main><script>
+"use strict";
+const inlineMode = false;
+const originalArt = ["major-00","major-01","major-02","major-03","major-04","major-05","major-06","major-07","major-08","major-09","major-10","major-11","major-12","major-13","major-14","major-15","major-16","major-17","major-18","major-19","major-20","major-21","wands-01","wands-02","wands-03","wands-04","wands-05","wands-06","wands-07","wands-08","wands-09","wands-10","wands-11","wands-12","wands-13","wands-14","cups-01","cups-02","cups-03","cups-04","cups-05","cups-06","cups-07","cups-08","cups-09","cups-10","cups-11","cups-12","cups-13","cups-14","swords-01","swords-02","swords-03","swords-04","swords-05","swords-06","swords-07","swords-08","swords-09","swords-10","swords-11","swords-12","swords-13","swords-14","pentacles-01","pentacles-02","pentacles-03","pentacles-04","pentacles-05","pentacles-06","pentacles-07","pentacles-08","pentacles-09","pentacles-10","pentacles-11","pentacles-12","pentacles-13","pentacles-14"];
+// Shared by the chat view, private page and text-only reveal tool. No question or user data.
+const major="愚者 魔术师 女祭司 皇后 皇帝 教皇 恋人 战车 力量 隐士 命运之轮 正义 倒吊人 死神 节制 恶魔 高塔 星星 月亮 太阳 审判 世界".split(" ");
+const deck=[...major,...["权杖","圣杯","宝剑","星币"].flatMap(s=>"王牌 二 三 四 五 六 七 八 九 十 侍从 骑士 王后 国王".split(" ").map(v=>s+v))];
+const spreads={
+  neutral:["第1位","第2位","第3位","第4位","第5位"],
+  progress:["现状","有利条件","主要阻力","下一步","结果倾向"],
+  relationship:["关系现状","互动动力","主要阻力","下一步行动","关系走向"],
+  decision:["当前处境","行动的影响","维持现状的影响","容易忽略的代价","选择建议"]
+};
+function randomRound(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+}
+function roundOK(r){return typeof r==="string"&&/^[a-f0-9]{32}$/.test(r)}
+function roundConfig(a){
+ if(!roundOK(a.round)||typeof a.spread!=="string"||!Object.hasOwn(spreads,a.spread)||typeof a.reverse!=="boolean")throw Error("请使用这局牌桌的局号、牌位和正逆设置。");
+ return {round:a.round,spread:a.spread,reverse:a.reverse};
+}
+async function shuffled(config){
+ const {round,spread,reverse}=roundConfig(config);
+ const d=[...deck], orientation=[];
+ // Versioned counter stream, rejection sampling, Fisher–Yates without replacement.
+ let offset=0, block=0, bytes=new Uint8Array();
+ async function next(n){
+  const limit=Math.floor(65536/n)*n;
+  for(;;){
+   if(offset>=bytes.length){
+    const input=new TextEncoder().encode("qian/v1/"+round+"/"+block++);
+    bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",input));offset=0;
+   }
+   const v=bytes[offset++]*256+bytes[offset++];
+   if(v<limit)return v%n;
+  }
+ }
+ for(let i=77;i>0;i--){const j=await next(i+1);[d[i],d[j]]=[d[j],d[i]]}
+ for(let i=0;i<78;i++)orientation.push(await next(2));
+ return {round,spread,reverse,d,orientation,pick:[],flipped:[],locked:false};
+}
+function listOK(a,min,max,limit){
+ return Array.isArray(a)&&a.length>=min&&a.length<=max&&new Set(a).size===a.length&&a.every(i=>Number.isInteger(i)&&i>=1&&i<=limit);
+}
+async function revealedCards(args){
+ if(args.confirmed!==true||!listOK(args.picks,5,5,78)||!listOK(args.reveal,1,5,5))throw Error("请按顺序锁定五个不同的牌背号（1–78），指定要翻的牌位（1–5）。");
+ const cfg=roundConfig(args),a=await shuffled(cfg);
+ const cards=args.reveal.map(position=>{
+  const back=args.picks[position-1],i=back-1;
+  return {position,back,label:spreads[cfg.spread][position-1],name:a.d[i],orientation:a.reverse&&a.orientation[i]?"逆位":"正位"};
+ });
+ return {...cfg,picks:args.picks,cards};
+}
+
+const $=id=>document.getElementById(id), set=(el,txt)=>{el.textContent=txt;return el};
+const artKeys=[...major.map((_,i)=>"major-"+String(i).padStart(2,"0")),...["wands","cups","swords","pentacles"].flatMap(s=>Array.from({length:14},(_,i)=>s+"-"+String(i+1).padStart(2,"0")))];
+const isReversed=i=>state.reverse&&state.orientation[i];
+const face=i=>state.d[i]+" · "+(isReversed(i)?"逆位":"正位");
+function artUrl(i){
+ const k=artKeys[deck.indexOf(state.d[i])];
+ return originalArt?.includes(k)?"./art/"+k+".webp":null;
+}
+function artPreview(i){
+ const url=artUrl(i),d=$("artDialog");if(!url||!d?.showModal)return;
+ const img=$("artLarge");img.hidden=false;img.onerror=()=>{img.hidden=true;set($("artTitle"),face(i)+" · 原画暂时无法显示")};
+ img.src=url;img.alt=state.d[i]+"原版牌面";img.className=isReversed(i)?"art-reversed":"";
+ set($("artTitle"),face(i));d.showModal();
+}
+let state,base,storageKey,loading=false,attempted=false,sending=false,ready=false,canSend=false,localOnly=false,resetTimer;
+function restore(a,s){
+ const ok=listOK(s?.pick,0,5,78)&&listOK(s.flipped,0,5,78)&&s.flipped.every(x=>s.pick.includes(x))&&
+  typeof s.locked==="boolean"&&(s.locked?s.pick.length===5:s.flipped.length===0)&&typeof s.reverse==="boolean";
+ if(!ok||s.round!==a.round)return a;
+ attempted=s.attempted===true;
+ return {...a,reverse:s.reverse,locked:s.locked,pick:s.pick.map(x=>x-1),flipped:s.flipped.map(x=>x-1)};
+}
+function keep(){
+ if(!state||!storageKey)return;
+ const {round,reverse,locked,pick,flipped}=state;
+ try{sessionStorage.setItem(storageKey,JSON.stringify({round,reverse,locked,pick:pick.map(x=>x+1),flipped:flipped.map(x=>x+1),attempted}))}catch{}
+}
+async function start(config,reset=false){
+ if(loading||(!reset&&state))return;
+ loading=true;
+ try{
+  const cfg=roundConfig(config);
+  if(!reset)base=cfg;
+  storageKey="qian-v2/"+(inlineMode?"widget/":"page/")+base.round+"/"+base.spread+"/"+Number(base.reverse);
+  let saved;
+  try{if(!reset)saved=JSON.parse(sessionStorage.getItem(storageKey))}catch{}
+  if(saved&&roundOK(saved.round))cfg.round=saved.round;
+  const next=await shuffled(cfg);
+  attempted=false;
+  state=restore(next,saved);
+  $("fallback").hidden=true;$("fallback").value="";
+  $("reset").disabled=false;$("reset").textContent="重新洗牌";
+  keep();render();
+ }catch{set($("live"),"没能打开这副牌。你可以在原聊天里直接报五个牌背号码。")}
+ finally{loading=false}
+}
+function toggle(i){
+ if(!state||state.locked||loading)return;
+ if(state.pick.includes(i))state.pick=state.pick.filter(x=>x!==i);
+ else if(state.pick.length<5)state.pick.push(i);
+ else{set($("live"),"已经选满五张，点已选牌就能撤回。");return}
+ keep();render();$("table").children[i]?.focus({preventScroll:true});
+}
+function updateDelivery(){
+ const done=state?.flipped.length===5;
+ $("copy").hidden=!done;$("sendBack").hidden=!(done&&inlineMode&&canSend);
+ $("sendBack").disabled=attempted||sending;
+ set($("hint"),inlineMode&&canSend?"只在你点「送回聊天」后发出五张牌。":"翻完后复制五张牌，贴回原对话。");
+}
+function render(){
+ const labels=spreads[state.spread];
+ $("labels").replaceChildren(...labels.map(x=>set(document.createElement("li"),x)));
+ $("picking").hidden=state.locked;
+ $("reverse").checked=state.reverse;$("reverse").disabled=state.pick.length>0;
+ set($("count"),"已选 "+state.pick.length+" / 5　"+(labels[state.pick.length]||"可以锁定"));
+ $("picked").className=state.locked?"result locked":"result";
+ const table=$("table");
+ if(!table.children.length)table.replaceChildren(...deck.map((_,i)=>{
+  const b=document.createElement("button");b.type="button";b.className="card";
+  b.setAttribute("aria-label","第 "+(i+1)+" 张牌背");b.append(Object.assign(document.createElement("span"),{className:"order"}));b.onclick=()=>toggle(i);return b;
+ }));
+ Array.from(table.children).forEach((b,i)=>{
+  const n=state.pick.indexOf(i);b.setAttribute("aria-pressed",String(n>=0));set(b.children[0],String(n>=0?n+1:i+1));
+ });
+ $("picked").replaceChildren(...labels.map((name,k)=>{
+  const i=state.pick[k],show=state.flipped.includes(i),b=document.createElement(i===undefined?"div":"button");
+  b.className=show?"slot revealed":"slot";
+  if(i!==undefined){b.type="button";b.onclick=()=>toggle(i);b.setAttribute("aria-label","撤回 "+(i+1)+" 号")}
+  const caption=state.spread==="neutral"?name:(k+1)+" · "+name;
+  b.append(set(document.createElement("span"),state.locked?caption:"0"+(k+1)),set(document.createElement("strong"),i===undefined?"—":show?face(i):state.locked?"点此翻牌":"№"+(i+1)));
+  if(show&&artUrl(i)){
+   const im=document.createElement("img");im.onerror=()=>{im.hidden=true};im.src=artUrl(i);im.alt="";im.className="art-thumb"+(isReversed(i)?" art-reversed":"");b.append(im)
+  }
+  if(state.locked){
+   b.onclick=()=>{if(loading)return;if(!state.flipped.includes(i)){state.flipped.push(i);keep();render();$("picked").children[k].focus({preventScroll:true})}else artPreview(i)};
+   b.setAttribute("aria-label",show?name+"："+face(i):"翻开第 "+(k+1)+" 位");
+  }
+  return b;
+ }));
+ updateDelivery();$("lock").hidden=state.locked;$("lock").disabled=state.pick.length!==5;
+ const note=state.locked?state.flipped.length+" / 5 张已翻开":state.pick.length===5?"确认顺序后锁定，锁定前仍可换牌。":"上下滑动选牌，点已选牌可撤回。";
+ set($("live"),attempted?"此局已尝试送回，请查看聊天记录。":note);
+ const own=localOnly||state.round!==base.round||state.reverse!==base.reverse;
+ if(own)set($("hint"),"这副牌已在此处单独设置，请在这里翻完，再送回或复制。");
+}
+$("reverse").onchange=e=>{if(state&&!state.pick.length&&!state.locked){state.reverse=e.target.checked;keep();render()}};
+$("lock").onclick=()=>{if(!loading&&state?.pick.length===5&&!state.locked){state.locked=true;keep();render();$("picked").firstElementChild.focus()}};
+$("reset").onclick=async()=>{
+ if(!state||loading||sending)return;
+ if(state.pick.length&&$("reset").textContent!=="确认重洗"){
+  set($("reset"),"确认重洗");clearTimeout(resetTimer);resetTimer=setTimeout(()=>set($("reset"),"重新洗牌"),3200);return;
+ }
+ clearTimeout(resetTimer);await start({...base,round:randomRound(),reverse:state.reverse},true);
+ $("table").scrollTop=0;$("table").firstElementChild?.focus();
+};
+function resultText(){
+ return state.pick.map((i,k)=>(k+1)+". "+spreads[state.spread][k]+"："+face(i)).join("\n");
+}
+$("copy").onclick=async()=>{
+ if(state?.flipped.length!==5)return;
+ const value=resultText();
+ try{await navigator.clipboard.writeText(value);set($("live"),"已复制，可以贴回原对话。")}
+ catch{const a=$("fallback");a.hidden=false;a.value=value;a.focus();a.select();set($("live"),"请长按复制这五张牌。")}
+};
+$("artCredit").hidden=!originalArt;
+function loadTool(data){
+ if(roundOK(data?.round))return start({round:data.round,spread:data.spread||"neutral",reverse:data.reverse!==false});
+ if(!data?.round&&data?.deckSize===78&&!state&&!loading){
+  localOnly=true;return start({round:randomRound(),spread:"neutral",reverse:true});
+ }
+}
+function standalone(){
+ let hash=new URLSearchParams(location.hash.slice(1)),r=hash.get("r"),spread=hash.get("s")||"neutral";
+ if(!r){
+  r=randomRound();
+  try{history.replaceState(null,"","#r="+r+"&s="+spread+"&rev="+Number(hash.get("rev")!=="0"))}catch{}
+ }
+ return start({round:r,spread,reverse:hash.get("rev")!=="0"});
+}
+if(!inlineMode)standalone();
+if(inlineMode){
+ let seq=0,origin=null,useLegacy=false;
+ const pending=new Map();
+ const post=payload=>window.parent.postMessage({jsonrpc:"2.0",...payload},origin||"*");
+ const rpc=(method,params)=>new Promise((resolve,reject)=>{
+  if(method!=="ui/initialize"&&!ready)return reject(new Error("连接未就绪"));
+  const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(new Error("未收到回执"))},6500);
+  pending.set(id,{method,resolve,reject,timer});post({id,method,params});
+ });
+ function adapt(context){
+  if(context?.safeAreaInsets&&document.body?.style)for(const side of ["top","right","bottom","left"]){
+   document.body.style.setProperty("padding-"+side,Math.max(0,Number(context.safeAreaInsets[side])||0)+"px");
+  }
+ }
+ const legacy=()=>typeof window.openai?.sendFollowUpMessage==="function";
+ function oldBridge(){loadTool(window.openai?.toolOutput);if(!ready&&legacy()){useLegacy=true;canSend=true;updateDelivery()}}
+ window.addEventListener("openai:set_globals",e=>{loadTool(e.detail?.globals?.toolOutput);oldBridge()});oldBridge();
+ window.addEventListener("message",event=>{
+  if(event.source!==window.parent||event.data?.jsonrpc!=="2.0"||(origin&&event.origin!==origin))return;
+  const data=event.data;
+  if(data.method==="ui/notifications/tool-result"){loadTool(data.params?.structuredContent);return}
+  if(data.method==="ui/notifications/host-context-changed"){adapt(data.params);return}
+  const p=pending.get(data.id);if(!p)return;
+  clearTimeout(p.timer);pending.delete(data.id);
+  if(data.error){p.reject(data.error);return}
+  if(p.method==="ui/initialize"&&event.origin&&event.origin!=="null")origin=event.origin;
+  p.resolve(data.result);
+ });
+ if(window.parent!==window)rpc("ui/initialize",{appInfo:{name:"qian-tarot-table",version:"0.5.0"},appCapabilities:{availableDisplayModes:["inline","fullscreen"]},protocolVersion:"2026-01-26"}).then(result=>{
+  ready=true;adapt(result?.hostContext);
+  canSend=!!result?.hostCapabilities?.message?.text||!result?.hostCapabilities;
+  useLegacy=!canSend&&legacy();canSend=canSend||useLegacy;
+  post({method:"ui/notifications/initialized",params:{}});
+  if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>post({method:"ui/notifications/size-changed",params:{height:Math.ceil(document.body.getBoundingClientRect().height)}})).observe(document.body);
+  updateDelivery();
+ }).catch(oldBridge);
+ setTimeout(()=>{if(!state&&!loading)set($("live"),"暂时收不到这局牌桌。可直接在原聊天里发五个不同的号码（1–78）。")},3500);
+ $("sendBack").onclick=async()=>{
+  if(sending||attempted||!canSend||state?.flipped.length!==5)return;
+  sending=true;attempted=true;keep();updateDelivery();$("reset").disabled=true;
+  const text="以下是我自己锁定并翻开的五张牌。先只记录，不解牌、不起卦。\n"+resultText();
+  try{
+   const result=useLegacy?await window.openai.sendFollowUpMessage({prompt:text}):await rpc("ui/message",{role:"user",content:[{type:"text",text}]});
+   if(result?.isError)throw Error();set($("live"),"已提交这五张牌，请查看原对话。");
+  }catch{set($("live"),"未确认送达，请先看对话，没收到时再复制。")}
+  finally{sending=false;$("reset").disabled=false}
+ };
+}
+</script></body></html>
